@@ -13,7 +13,7 @@ const projects = [
     path: 'pomestie/', original: 'https://skpomestie.ru/'
   },
   {
-    id: 'pressbottle', title: 'LES Manufacturing',
+    id: 'pressbottle', title: 'LES Factory',
     path: 'pressbottle/', original: 'https://pressbottle.ru/'
   },
   {
@@ -21,7 +21,7 @@ const projects = [
     path: 'avtoritet/', original: 'https://avtoritet038.ru/himchistka-myagkoj-mebeli'
   },
   {
-    id: 'depo', title: 'Depo Copy Center',
+    id: 'depo', title: 'Depo Print Shop',
     path: 'depo/kopicentr.html', original: 'https://640480depo.wixsite.com/depo/kopicentr'
   },
   {
@@ -45,7 +45,7 @@ const projects = [
     path: 'prkvostok/', original: 'https://prkvostok.ru/'
   },
   {
-    id: 'faeton', title: 'Phaeton',
+    id: 'faeton', title: 'Faeton Driving School',
     path: 'faeton/', original: 'https://faeton-irk.ru/'
   },
   {
