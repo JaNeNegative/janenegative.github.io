@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>ЭЛТ</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;overflow:hidden;background:#000;user-select:none;color:#eee;font:13px/1.2 system-ui,sans-serif}
+    main,canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+    canvas{outline:0;touch-action:manipulation}
+    body,body *{cursor:default}
+    [hidden]{display:none!important}
+    img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+    .tools{position:fixed;top:max(env(safe-area-inset-top),22px);left:max(env(safe-area-inset-left),24px);z-index:2;
+      display:flex;align-items:center;gap:4px;padding:4px;border:1px solid #fff2;background:#111214b0;
+      border-radius:12px;backdrop-filter:blur(16px)}
+    button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:38px;min-height:33px;
+      background:transparent;color:#cdcdce;border:0;border-radius:8px;
+      font:500 12px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.03em;
+      transition:color 150ms ease,background 150ms ease,transform 120ms ease-out}
+    button:focus-visible{outline:2px solid #9edbff;outline-offset:1px}
+    button:active{transform:scale(.94)}
+    #back{padding:0 12px 0 8px}
+    #channel{position:fixed;top:max(6vh,24px);left:max(3.5vw,24px);width:min(27vw,380px);
+      color:#f5f4ef;text-shadow:0 2px 12px #08090bd9;pointer-events:none;
+      opacity:0;transition:opacity 150ms ease}
+    #channel[data-visible]{opacity:1}
+    #channel small{display:block;color:#ceced0;font:500 clamp(11px,.88vw,14px)/1.4 ui-monospace,Consolas,monospace;
+      letter-spacing:.1em;text-transform:uppercase}
+    #channel strong{display:block;margin:12px 0 10px;font-size:clamp(19px,2.1vw,38px);
+      line-height:1.04;letter-spacing:-.043em;font-weight:550;text-wrap:balance}
+    #channel p{margin:0;color:#ddd;font-size:clamp(13px,1.05vw,18px);line-height:1.45;text-wrap:pretty}
+    @media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference){
+      #channel p span{animation:appear 180ms ease both}
+    }
+    @media (max-aspect-ratio: 3/2){
+      #channel{width:28vw;top:3.5vh;left:3vw}
+    }
+    @media (max-aspect-ratio: 1/1){
+      #channel{width:100%;top:0;left:0;padding:max(20px,env(safe-area-inset-top)) 6vw 6vh;
+        background:linear-gradient(#070709de,transparent)}
+      #channel p{max-width:35ch}
+    }
+    @media (max-height:460px){
+      #channel{top:12px;left:16px}
+      #channel strong{font-size:16px;margin:6px 0}
+      #channel p{font-size:12px}
+    }
+    canvas[data-concept]{touch-action:none}
+    #concept{position:fixed;inset:0;display:flex;align-items:flex-end;padding:0 0 max(6vh,24px) max(env(safe-area-inset-left),26px);
+      pointer-events:none;background:linear-gradient(90deg,#070709ec,transparent calc(50% - 50vh));
+      animation:appear .38s ease-out}
+    @keyframes appear{from{opacity:0}}
+    #scroll-cue{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+      background:linear-gradient(0deg,#07070914,rgba(5,6,9,.54) 50%,#07070914);
+      font:650 min(10vw,21vh)/1 system-ui,sans-serif;letter-spacing:-.02em;
+      color:#f6f5f1;text-shadow:0 .02em .28em #0005;
+      opacity:0;transition:opacity 160ms ease}
+    #scroll-cue[data-visible="on"]{opacity:1;transition:opacity 3s ease-in-out}
+    #scroll-cue[data-visible="fading"]{transition:opacity 1.5s ease-in-out}
+    #concept[data-page="5"] #scroll-cue{display:none}
+    @media (max-aspect-ratio: 9/10){
+      #scroll-cue{font-size:15vw;text-align:center}
+    }
+    .caption{width:clamp(168px,calc(50vw - 54vh - 42px),300px);color:#f4f3ef;text-shadow:0 1px 5px #0007}
+    .caption output{color:#c7c7c7;font:12px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.1em}
+    .caption h1{font-size:clamp(20px,1.75vw,33px);font-weight:550;line-height:1.09;letter-spacing:-.04em;margin:12px 0}
+    .caption p{font-size:clamp(13px,1vw,16px);line-height:1.45;color:#d0d0d0;margin:0;text-wrap:pretty}
+    .hint{display:none;align-items:center;gap:8px;font-size:12px;color:#ddd}
+    [data-page="3"] .hint,[data-page="5"] .hint{display:flex}
+    .caption nav{display:flex;max-width:250px;gap:5px;margin:6px 0;pointer-events:auto}
+    .caption nav button{min-width:0;flex:1;padding:0;border-radius:4px;min-height:36px}
+    .caption nav button:before{content:"";width:100%;height:3px;border-radius:2px;background:#ffffff42}
+    .caption nav button[aria-current]:before{background:linear-gradient(to right,#fff max(6%,var(--progress,0%)),#aaa max(6%,var(--progress,0%)))}
+    .caption nav button:has(~ [aria-current]):before{background:#fffc}
+    .caption nav button:hover{background:none}
+    .caption nav button:hover:before{background:white}
+    [data-page="3"] .caption nav button[aria-current]:before{
+      height:4px;
+      background:linear-gradient(to right,#fff var(--ticks),#ffffff59 var(--ticks));
+      mask:linear-gradient(to right,#000 calc(100% - 2px),transparent 0) 0 0/33.333% 100%}
+    #take{pointer-events:auto;min-width:34px;background:#ffffff16;border:1px solid #fff3;border-radius:100%}
+    #take:before{content:"";border-left:10px solid white;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+    #take[data-playing="true"]:before{border:solid white;border-width:0 3px;width:4px;height:12px;margin:0}
+    [data-page="5"] .hint-text{pointer-events:auto}
+    @media (max-aspect-ratio: 8/5),(max-width:980px){
+      #concept{background:linear-gradient(0deg,#08090bf5 1%,transparent 25%);padding:0 5vw max(env(safe-area-inset-bottom),2vh)}
+      .caption{width:100%;display:grid;align-items:center;grid-template-columns:auto 1fr auto;column-gap:18px}
+      .caption h1{font-size:18px;margin:0}
+      .caption p{grid-row:2;grid-column:1/3;max-width:620px;margin-top:5px}
+      .caption nav{grid-row:1;grid-column:3;width:150px;margin:0}
+      .hint{grid-row:2;grid-column:3}
+    }
+    @media (max-aspect-ratio: 9/10){
+      #concept{padding:0 7vw max(env(safe-area-inset-bottom),4vh);background:linear-gradient(0deg,#08090bfa,transparent calc(50% - 30vw))}
+      .caption{display:block}
+      .caption h1{font-size:clamp(19px,5.4vw,27px);margin:6px 0 0}
+      .caption p{margin:8px 0 0;font-size:clamp(13px,1.7vh,16px)}
+      .caption nav{width:62%;float:left}
+      .hint{float:right;min-height:39px}
+      [data-page="5"] .hint-text{display:none}
+    }
+    @media (max-height:460px) and (orientation:landscape){
+      #concept{padding-bottom:6px}
+      .caption{display:flex;align-items:center;width:100%;gap:10px}
+      .caption h1{font-size:14px;margin:0}
+      .caption p,.hint-text{display:none}
+      .caption nav{width:115px;margin:0 0 0 auto}
+    }
+    @media(prefers-reduced-motion:reduce){#concept{animation:none}#channel{transition:none}}
+    @media (hover:hover) and (pointer:fine){button:hover{background:#ffffff1a;color:white}}
+    @media (max-width:660px){.tools{left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top))}button{min-height:39px;min-width:42px}}
+    @media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+    canvas[data-music]{touch-action:none}
+    #side-a{position:fixed;left:clamp(20px,3vw,60px);bottom:max(6vh,24px);z-index:1;
+      color:#f7f5ef;width:min(calc(46vw - 46vh),310px);pointer-events:none;text-shadow:0 2px 6px #000b}
+    #side-a h1{font-size:clamp(28px,2.4vw,48px);font-weight:620;letter-spacing:-.04em;margin:15px 0 8px}
+    #side-a p{margin:0;font-size:clamp(14px,1vw,17px);color:#e2e1de;line-height:1.45;text-wrap:pretty}
+    #side-a small{display:block;color:#f8ccad;font-size:13px;margin-top:14px}
+    #control-tip{position:fixed;pointer-events:none;background:#101012ee;border:1px solid #ffffff26;
+      padding:8px 11px;color:#faf8f1;border-radius:7px;font-size:12px}
+    @media(prefers-reduced-motion:no-preference){#side-a{animation:appear .38s ease-out}}
+    @media(max-aspect-ratio:3/2) and (min-aspect-ratio:4/5){
+      #side-a{left:3vw;bottom:2.5vh;width:94vw;display:flex;align-items:center;gap:14px}
+      #side-a h1{font-size:20px;margin:0;white-space:nowrap}
+      #side-a p{font-size:13px;max-width:48ch}
+      #side-a small{margin:0 0 0 auto;max-width:21ch}
+    }
+    @media(max-aspect-ratio:3/2) and (max-width:760px){#side-a p{display:none}}
+    @media(max-aspect-ratio:4/5){
+      #side-a{display:block;bottom:max(4vh,env(safe-area-inset-bottom));left:6vw;width:88vw}
+      #side-a h1{margin-top:0;font-size:24px}
+      #side-a p{display:block;max-width:42ch;font-size:14px}
+      #side-a small{margin-top:8px}
+    }
+    @media(max-height:500px) and (orientation:landscape){
+      #side-a{left:16px;bottom:15px;display:block;width:101px}
+      #side-a p,#side-a small{display:none}
+      #side-a h1{font-size:18px}
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-D32XBBUv.js"></script>
+</head>
+<body>
+  <main aria-label="Инсталляция из кинескопных телевизоров">
+    <img alt="Пирамида из винтажных телевизоров и акустики" src="./assets/poster-NirLrYCV.jpg" hidden>
+  </main>
+  <aside id="channel" role="status" aria-atomic="true" aria-hidden="true">
+    <small></small>
+    <strong></strong>
+    <p></p>
+  </aside>
+  <div class="tools" id="return" hidden>
+    <button id="back" title="Вернуться · Esc">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Назад
+    </button>
+  </div>
+  <section id="side-a" hidden aria-label="Кассеты">
+    <h1></h1>
+    <p></p>
+    <small aria-live="polite"></small>
+  </section>
+  <div id="control-tip" hidden></div>
+  <section id="concept" hidden>
+    <div id="scroll-cue" aria-hidden="true">ПРОКРУТИ ВНИЗ</div>
+    <div class="caption">
+      <output aria-live="polite"></output>
+      <h1>Как я придумываю концепции</h1>
+      <p></p>
+      <nav aria-label="Слайды"></nav>
+      <span class="hint">
+        <button id="take" type="button" hidden aria-label="Пауза"></button>
+        <span class="hint-text"></span>
+      </span>
+    </div>
+  </section>
+</body>
+</html>
